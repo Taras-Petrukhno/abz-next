@@ -1,103 +1,157 @@
+"use client";
 import Image from "next/image";
+import Link from "next/link";
 
+import { useState, useEffect, useCallback } from "react";
+
+import Button from "@/components/ui/Button";
+import UserList from "@/components/ui/UserList";
+import UserForm from "@/components/ui/UserForm";
+
+import "./page.scss";
+
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  position: string;
+  position_id: number;
+  registration_timestamp: number;
+  photo: string;
+}
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [positions, setPositions] = useState([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [pag, setPag] = useState({ postPerPage: 6, pages: null, page: 1 });
+  const [showMoreBtn, setShowMoreBtn] = useState(true);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  // Function GET REQUEST /USERS
+  const getUsers = useCallback(
+    (submit: boolean = false): void => {
+      if (submit === true) {
+        fetch(
+          `https://frontend-test-assignment-api.abz.agency/api/v1/users?page=1&count=${pag.postPerPage}`
+        )
+          .then(function (response) {
+            return response.json();
+          })
+          .then(function (data) {
+            if (!data.success) throw Error(data);
+
+            if (pag.page == pag.pages) setShowMoreBtn(false);
+            setUsers(data.users);
+            setPag((prev) => ({
+              postPerPage: prev.postPerPage,
+              pages: data.total_pages,
+              page: 2,
+            }));
+          })
+          .catch((error) => {
+            alert(error?.message);
+          });
+      } else {
+        fetch(
+          `https://frontend-test-assignment-api.abz.agency/api/v1/users?page=${pag.page}&count=${pag.postPerPage}`
+        )
+          .then(function (response) {
+            return response.json();
+          })
+          .then(function (data) {
+            if (!data.success) throw Error(data);
+
+            if (pag.page == pag.pages) setShowMoreBtn(false);
+            setUsers([...users, ...data.users]);
+            setPag({ ...pag, page: pag.page + 1, pages: data.total_pages });
+          })
+          .catch((error) => {
+            alert(error?.message);
+            console.log(error);
+          });
+      }
+    },
+    [pag, users]
+  );
+
+  useEffect(() => {
+    // GET REQUEST  /POSITIONS
+    fetch("https://frontend-test-assignment-api.abz.agency/api/v1/positions")
+      .then(function (response) {
+        return response.json();
+      })
+      .then(function (data) {
+        if (!data.success) throw Error(data);
+        setPositions(data.positions);
+      })
+      .catch((error) => {
+        alert(error?.message);
+        console.log(error);
+      });
+    // Show first page of Users
+    getUsers();
+  }, []);
+
+  return (
+    <div className="wrapper">
+      <header className="header">
+        <div className="header__container">
+          <nav className="header__inner">
+            <Link href="/" className="header__logo">
+              <Image src="logos/logo.svg" alt="TestTask" fill />
+            </Link>
+            <Button>
+              <a href="#get-req">Users</a>
+            </Button>
+            <Button>
+              <a href="#post-req">Sign up</a>
+            </Button>
+          </nav>
         </div>
+      </header>
+      <main>
+        <section className="main-info">
+          <div className="main-info__bg-image"></div>
+          <div className="main-info__container">
+            <div className="main-info__inner">
+              <h1 className="main-info__title title">
+                Test assignment for front-end developer
+              </h1>
+              <p className="main-info__text">
+                What defines a good front-end developer is one that has skilled
+                knowledge of HTML, CSS, JS with a vast understanding of User
+                design thinking as they&apos;ll be building web interfaces with
+                accessibility in mind. They should also be excited to learn, as
+                the world of Front-End Development keeps evolving.
+              </p>
+              <Button>
+                <a href="#post-req">Sign up</a>
+              </Button>
+            </div>
+          </div>
+        </section>
+        <section className="get-req" id="get-req">
+          <div className="get-req__container">
+            <div className="get-req__inner">
+              <h2 className="get-req__title title">Working with GET request</h2>
+              <UserList
+                users={users}
+                showBtn={showMoreBtn}
+                showMoreHandler={getUsers}
+              />
+            </div>
+          </div>
+        </section>
+        <section className="post-req" id="post-req">
+          <div className="post-req__container">
+            <div className="post-req__inner">
+              <h2 className="post-req__title title">
+                Working with Post request
+              </h2>
+              <UserForm positions={positions} getUsers={getUsers} />
+            </div>
+          </div>
+        </section>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
     </div>
   );
 }

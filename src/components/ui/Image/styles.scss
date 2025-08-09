@@ -1,0 +1,13 @@
+@use '@/styles/vars' as *;
+@use '@/styles/functions' as *;
+@use '@/styles/mixins' as *;
+
+.image-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+}
+.image-loading__img_hidden {
+    display: none;
+}
